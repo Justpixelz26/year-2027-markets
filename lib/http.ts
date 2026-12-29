@@ -1,4 +1,8 @@
-/** Read-only JSON client: timeout, exponential backoff, and one shared request per URL in flight. */
+/**
+ * Read-only JSON client: timeout, exponential backoff, and one shared request per URL in flight.
+ * Answers are kept in memory for `ttl` seconds and then thrown away, so an old price is never served as a new one.
+ */
+const kept = new Map<string, { until: number; data: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
 export class UpstreamError extends Error {
   status: number;
@@ -7,6 +11,7 @@ export class UpstreamError extends Error {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function getJson(url: string, opts: { ttl?: number; timeout?: number; tries?: number; headers?: Record<string, string> } = {}): Promise<unknown> {
+  const old = kept.get(url); if (old && old.until > Date.now()) return Promise.resolve(old.data);
   const hit = inflight.get(url);
   if (hit) return hit;
   const run = (async () => {
@@ -14,8 +19,12 @@ export function getJson(url: string, opts: { ttl?: number; timeout?: number; tri
     let last: unknown;
     for (let i = 0; i < tries; i++) {
       try {
-        const res = await fetch(url, { headers: { accept: "application/json", ...opts.headers }, signal: AbortSignal.timeout(timeout), next: { revalidate: ttl } } as RequestInit);
-        if (res.ok) return await res.json();
+        const res = await fetch(url, { headers: { accept: "application/json", ...opts.headers }, signal: AbortSignal.timeout(timeout), cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json(), size = Number(res.headers.get("content-length") ?? 0);
+          if (ttl > 0 && size < 1e6) { if (kept.size > 300) { const now = Date.now(); for (const [k, v] of kept) if (v.until < now) kept.delete(k); if (kept.size > 300) kept.clear(); } kept.set(url, { until: Date.now() + ttl * 1000, data }); }
+          return data;
+        }
         last = new UpstreamError(res.status, new URL(url).hostname);
         if (res.status < 500 && res.status !== 429) throw last;
         const after = Number(res.headers.get("retry-after"));

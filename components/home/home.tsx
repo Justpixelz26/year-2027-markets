@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { brand } from "@/lib/brand";
-import { cents, day, marketHref, pct, providerName, usd } from "@/lib/client";
+import { cents, day, fresh, marketHref, pct, providerName, usd, useQuotes } from "@/lib/client";
 import type { Home as Data } from "@/lib/home";
 import { estimateBuy } from "@/lib/orders";
 import type { EventLite } from "@/lib/types";
@@ -16,7 +16,7 @@ const SPOT = [[.5, .2, 1, 0], [.83, .15, .85, 1], [.86, .43, 1.05, 0], [.47, .53
 const lead = (e: EventLite) => (e.markets[0].label ? `${e.title.replace(/\?$/, "")}: ${e.markets[0].label}` : e.title);
 export function Home({ data }: { data: Data }) {
   const stick = useRef<HTMLDivElement>(null), tour = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), screen = useRef<HTMLDivElement>(null), hold = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null), fade = useRef<HTMLDivElement>(null), tiles = useRef<(HTMLAnchorElement | null)[]>([]);
-  const [src, setSrc] = useState<string | null>(null), [on, setOn] = useState(false), [flat, setFlat] = useState(false), [clock, setClock] = useState("9:41"), step = useRef(-1), live = useRef(false), s = data.story, open = s ? marketHref(s.market.id) : "/markets";
+  const [src, setSrc] = useState<string | null>(null), [on, setOn] = useState(false), [flat, setFlat] = useState(false), [clock, setClock] = useState("9:41"), step = useRef(-1), live = useRef(false), s = data.story, { map, at } = useQuotes(data.board.flatMap((e) => e.markets.map((m) => m.id))), board = data.board.map((e) => ({ ...e, markets: e.markets.map((m) => fresh(m, map.get(m.id))) })), open = s ? marketHref(s.market.id) : "/markets";
   useEffect(() => {
     document.body.classList.add("isHome"); setClock(new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M/, ""));
     const still = matchMedia("(prefers-reduced-motion:reduce)").matches, texts = [...stick.current!.querySelectorAll<HTMLElement>(".t")]; let phone: Phone | null = null, gone = false, y0 = -1;
@@ -47,7 +47,7 @@ export function Home({ data }: { data: Data }) {
       <div className="t later"><h2>Check the cost before you trade</h2><p>Enter an amount. The estimate uses the orders waiting right now, then shows the fee and the most you can lose.</p></div>
       <div className="t later"><h2>Know when it closes</h2><p>Every 2027 deadline on one calendar. Pick a day to see what gets decided.</p></div>
       <div className="whitefade" ref={fade} /></div></section>
-    <section className="band" style={{ paddingTop: "3.5rem" }}><div className="wrap"><div className="head"><div><h2>Trading now</h2><p className="muted">A mix of the busiest events. Tap a price to see what it would cost.</p></div><Updated at={data.generatedAt} staleAfter={30} /></div>{data.board.length ? <div className="cards">{data.board.map((e) => <EventCard key={e.id} e={e} />)}</div> : <p className="note">Markets are loading. <Link href="/markets">Open the market list</Link></p>}<Link className="btn big" style={{ marginTop: "1.75rem" }} href="/markets">See all {data.events || ""} events</Link></div></section>
+    <section className="band" style={{ paddingTop: "3.5rem" }}><div className="wrap"><div className="head"><div><h2>Trading now</h2><p className="muted">A mix of the busiest events. Tap a price to see what it would cost.</p></div><Updated at={at ?? data.generatedAt} staleAfter={30} /></div>{board.length ? <div className="cards">{board.map((e) => <EventCard key={e.id} e={e} />)}</div> : <p className="note">Markets are loading. <Link href="/markets">Open the market list</Link></p>}<Link className="btn big" style={{ marginTop: "1.75rem" }} href="/markets">See all {data.events || ""} events</Link></div></section>
     {!!data.soon.length && <section className="band dark"><div className="wrap"><div className="head"><div><h2>Decided soonest</h2><p>The next 2027 markets to stop trading.</p></div><Link className="btn" href="/calendar">Open calendar</Link></div></div><div className="rail" tabIndex={0} role="group" aria-label="Markets closing soonest">{data.soon.map((e) => { const m = e.markets[0], d = Object.keys(e.days).sort()[0]; return <Link key={e.id} href={marketHref(m.id)}><span className="pic"><Photo src={e.image} size={256} wide /></span><span className="d">{day(`${d}T17:00:00Z`)}</span><h3>{e.title}</h3><span className="p"><span>{m.label ?? "Yes"}</span><b>{pct(m.probability)}</b></span></Link>; })}</div></section>}
     {s && <Story s={s} />}
     <section className="band end" style={{ background: "var(--bg)" }}><div className="wrap"><h2>Follow the year as it happens</h2><p className="muted">Save markets without an account, or connect a Solana wallet to see the positions you hold through Jupiter.</p><Link className="btn main big" href="/markets">Browse markets</Link></div></section>

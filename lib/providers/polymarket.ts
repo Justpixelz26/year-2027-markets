@@ -48,7 +48,7 @@ async function events(params: Record<string, string>, pages: number): Promise<J[
   const out: J[] = [];
   // Two at a time is gentle on the provider and still finishes well inside the server's time limit.
   for (let i = 0; i < pages; i += 2) {
-    const got = await Promise.all([i, i + 1].filter((n) => n < pages).map((n) => getJson(`${GAMMA}/events?${new URLSearchParams({ limit: "50", offset: String(n * 50), ...params })}`, { ttl: 240, timeout: 25000 })));
+    const got = await Promise.all([i, i + 1].filter((n) => n < pages).map((n) => getJson(`${GAMMA}/events?${new URLSearchParams({ limit: "50", offset: String(n * 50), ...params })}`, { ttl: 0, timeout: 25000 })));
     for (const g of got) out.push(...arr(g).map(obj));
     if (got.some((g) => arr(g).length < 50)) break;
   }
@@ -63,7 +63,7 @@ export const polymarket: ProviderAdapter = {
       events({ ...order, closed: "false", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z" }, 12),
       // Events that run past 2027 can still hold contracts that close inside it.
       events({ ...order, closed: "false", end_date_min: "2028-01-02T00:00:00Z", end_date_max: "2032-01-01T00:00:00Z" }, 2),
-      getJson(`${GAMMA}/markets?${new URLSearchParams({ limit: "60", closed: "true", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z", order: "closedTime", ascending: "false" })}`, { ttl: 240, timeout: 25000 }).catch(() => []),
+      Promise.all([0, 100, 200, 300].map((offset) => getJson(`${GAMMA}/markets?${new URLSearchParams({ limit: "100", offset: String(offset), closed: "true", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z", order: "closedTime", ascending: "false" })}`, { ttl: 0, timeout: 25000 }).then(arr).catch(() => []))).then((p) => p.flat()),
     ]);
     const markets: Market[] = [], excluded: Record<string, number> = {}, groups = new Map<string, Partial<EventGroup>>(), seen = new Set<string>();
     for (const e of [...year, ...later]) {
@@ -77,7 +77,7 @@ export const polymarket: ProviderAdapter = {
       }
     }
     const resolved: Market[] = [];
-    for (const raw of arr(done).map(obj)) { const d = normalize(raw, obj(arr(raw.events)[0])); if (d && d.result && d.resolvedAt && verdict(d, raw).keep) resolved.push(slim(d)); }
+    for (const raw of done.map(obj)) { const d = normalize(raw, obj(arr(raw.events)[0])); if (d && !resolved.some((r) => r.id === d.id) && d.result && d.resolvedAt && verdict(d, raw).keep) resolved.push(slim(d)); }
     return { markets, resolved, excluded, groups };
   },
   async detail(id, ttl = 20) {
@@ -96,8 +96,9 @@ export const polymarket: ProviderAdapter = {
   },
   async quotes(ids) {
     const ok = ids.filter((i) => /^\d{1,12}$/.test(i)); if (!ok.length) return [];
-    const q = new URLSearchParams([["limit", String(ok.length)], ...ok.map((i) => ["id", i] as [string, string])]);
-    return arr(await getJson(`${GAMMA}/markets?${q}`, { ttl: 15 })).map(obj).map((m) => normalize(m, obj(arr(m.events)[0]))).filter((m): m is MarketDetail => !!m).map(slim);
+    const read = async (list: string[], closed: boolean) => { const q = new URLSearchParams([["limit", String(list.length)], ["closed", String(closed)], ...list.map((i) => ["id", i] as [string, string])]); return arr(await getJson(`${GAMMA}/markets?${q}`, { ttl: 10 })).map(obj); };
+    const open = await read(ok, false), left = ok.filter((i) => !open.some((m) => str(m.id) === i));
+    return [...open, ...(left.length ? await read(left, true).catch(() => []) : [])].map((m) => normalize(m, obj(arr(m.events)[0]))).filter((m): m is MarketDetail => !!m).map(slim);
   },
   async book(m, ttl = 5) {
     if (!m.tokenYes) return null;

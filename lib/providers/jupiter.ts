@@ -33,6 +33,7 @@ export async function jupiterPortfolio(owner: string) {
   const history = await getJson(`${BASE}/history?${q}`, { ttl: 20, headers: jupHeaders() }).then(obj).catch(() => null);
   return {
     positions: arr(positions.data ?? positions.positions).map(parsePosition).filter((p): p is Position => !!p),
-    history: history && arr(history.data ?? history.history).map(obj).map((x): HistoryItem => ({ id: String(x.id ?? x.signature), type: (str(x.eventType) ?? "activity").replace(/_/g, " "), title: title(x), side: x.isYes === true ? "Yes" : x.isYes === false ? "No" : null, amount: fromMicro(num(x.payoutAmountUsd)) || fromMicro(num(x.netProceedsUsd)) || fromMicro(num(x.totalCostUsd)), fee: fromMicro(num(x.feeUsd)), at: when(x.timestamp), signature: str(x.signature) })),
+    // Opening and closing an order account moves no money, so only fills, payouts and results are listed.
+    history: history && arr(history.data ?? history.history).map(obj).filter((x) => !/^order_(created|closed)$/.test(str(x.eventType) ?? "")).map((x): HistoryItem => ({ id: String(x.id ?? x.signature), type: (str(x.eventType) ?? "activity").replace(/_/g, " "), title: title(x), side: x.isYes === true ? "Yes" : x.isYes === false ? "No" : null, amount: fromMicro(num(x.payoutAmountUsd)) || fromMicro(num(x.netProceedsUsd)) || fromMicro(num(x.totalCostUsd)), fee: fromMicro(num(x.feeUsd)), at: when(x.timestamp), signature: str(x.signature) })),
   };
 }

@@ -55,3 +55,5 @@ footer.site { border-top:1px solid var(--line); margin-top:5rem; padding:2rem 0 
 /* No 3D available: the same opening with a flat phone. */
 .flat .tour { height:auto } .flat .stick { height:max(720px,100svh) } .flat .stick canvas,.flat .tile,.flat .later { display:none } .flat .hold { visibility:visible; left:58%; top:50%; width:414px; height:868px; margin-top:-434px; padding:12px; border-radius:64px; background:#0B0C0E; box-shadow:0 40px 80px -30px #0b0c0e80; transform:scale(.78) }
 @media (max-width:720px) { .flat .hold { left:50%; top:auto; bottom:-470px; margin:0 0 0 -207px } }
+.detail { grid-template-areas:"a t" "b t"; grid-template-rows:auto 1fr; row-gap:0 } .d1 { grid-area:a; min-width:0 } .d2 { grid-area:b; min-width:0 } .detail>.panel { grid-area:t }
+@media (max-width:1040px) { .detail { grid-template-areas:"a" "t" "b"; grid-template-rows:none } .detail>.panel { margin-top:1.75rem } }
