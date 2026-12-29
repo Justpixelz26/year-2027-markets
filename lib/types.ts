@@ -48,6 +48,11 @@ export interface EventGroup {
 export interface Level { price: number; size: number }
 export interface Book { bids: Level[]; asks: Level[]; at: string }          // YES side, best first
 export interface Point { t: number; p: number }                             // unix seconds, 0..1
+/** The compact form sent to browsers. Everything left out can be worked out or fetched when a market is opened. */
+export type Lite = Pick<Market, "id" | "question" | "label" | "outcomes" | "yesBid" | "yesAsk" | "probability" | "change24h" | "volume24h" | "tradingDeadline" | "status" | "result" | "resolvedAt">;
+export interface EventLite { id: string; provider: ProviderId; title: string; category: Category; image: string | null; volume: number | null; volume24h: number | null; liquidity: number | null; sourceUrl: string; count: number; names: string; days: Record<string, number>; markets: Lite[] }
+export interface ResolvedLite { market: Lite; title: string; category: Category; image: string | null }
+export interface Index { generatedAt: string | null; total: number; events: EventLite[]; resolved: ResolvedLite[]; providers: Snapshot["providers"]; excluded: Record<string, number> }
 export interface Snapshot {
   generatedAt: string | null;
   events: EventGroup[];
@@ -61,5 +66,7 @@ export interface ProviderAdapter {
   detail(externalId: string, ttl?: number): Promise<MarketDetail | null>;
   book(m: MarketDetail, ttl?: number): Promise<Book | null>;
   history(m: MarketDetail): Promise<Point[] | null>;
+  /** Every contract of one event that belongs to 2027. */
+  event?(externalId: string): Promise<Market[] | null>;
   quotes(externalIds: string[]): Promise<Market[]>;
 }

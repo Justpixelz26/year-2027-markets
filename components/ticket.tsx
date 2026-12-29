@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cents, providerName, usd, usePoll } from "@/lib/client";
 import { estimateBuy, noBook } from "@/lib/orders";
 import type { Route } from "@/lib/providers/jupiter";
@@ -11,12 +11,13 @@ const d2 = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits:
 type Stage = { s: "idle" } | { s: "busy"; text: string } | { s: "sent"; signature: string | null } | { s: "error"; text: string };
 export function Ticket({ m, book, jupiter }: { m: MarketDetail; book: Book | null; jupiter: Route | null }) {
   const [side, setSide] = useState<"yes" | "no">("yes"), [text, setText] = useState("100"), amount = Number(text), [y, n] = outcome(m), name = side === "yes" ? y : n;
+  useEffect(() => { if (new URLSearchParams(location.search).get("side") === "no") setSide("no"); }, []);
   const { data: region } = usePoll<{ country: string | null; polymarket: boolean | null; jupiter: boolean | null }>("/api/region", 0), { data: status } = usePoll<{ trading: boolean }>("/api/status", 0);
   const e = useMemo(() => book && estimateBuy(side === "yes" ? book.asks : noBook(book).asks, amount, m.feeRate, m.feeExponent), [book, side, amount, m.feeRate, m.feeExponent]);
   if (m.status !== "open") return <aside className="panel"><h2>Trading is closed</h2><p className="muted" style={{ marginTop: ".6rem" }}>This market no longer accepts orders.</p><a className="btn" style={{ marginTop: "1rem", width: "100%" }} href={m.sourceUrl} target="_blank" rel="noreferrer">View on {providerName(m.provider)}</a></aside>;
   const blocked = region?.polymarket === false, both = blocked && region?.jupiter === false;
-  return <aside className="panel" aria-label="Order estimate"><h2>What would it cost?</h2>
-    <div className="seg" style={{ marginTop: "1rem" }}><button className="y" aria-pressed={side === "yes"} onClick={() => setSide("yes")}><span>{y}</span><span>{cents(book?.asks[0]?.price ?? m.yesAsk)}</span></button><button className="n" aria-pressed={side === "no"} onClick={() => setSide("no")}><span>{n}</span><span>{cents(book?.bids[0] ? 1 - book.bids[0].price : m.noAsk)}</span></button></div>
+  return <aside className="panel" id="ticket" aria-label="Order estimate"><h2>What would it cost?</h2>
+    <div className="seg" style={{ marginTop: "1rem" }}><button className="y" aria-pressed={side === "yes"} onClick={() => setSide("yes")}>{y} {cents(book?.asks[0]?.price ?? m.yesAsk)}</button><button className="n" aria-pressed={side === "no"} onClick={() => setSide("no")}>{n} {cents(book?.bids[0] ? 1 - book.bids[0].price : m.noAsk)}</button></div>
     <label className="small" htmlFor="amt" style={{ display: "block", margin: "1rem 0 .3rem", fontWeight: 600 }}>Amount in dollars</label><input id="amt" className="field" style={{ width: "100%", fontSize: "1.125rem" }} inputMode="decimal" value={text} onChange={(x) => setText(x.target.value.replace(/[^\d.]/g, "").slice(0, 9))} />
     {e ? <><dl className="dl" style={{ marginTop: "1.1rem" }}><dt>Average price</dt><dd>{cents(e.average)}</dd><dt>Shares</dt><dd>{e.shares.toLocaleString("en-US", { maximumFractionDigits: 1 })}</dd><dt>Fee</dt><dd>{e.fee === null ? "Not available" : d2(e.fee)}</dd><dt>If {name} wins you get</dt><dd>{d2(e.payout)}</dd><dt>Most you can lose</dt><dd>{e.maxLoss === null ? "Amount plus fee" : d2(e.maxLoss)}</dd></dl>{!e.filled && <p className="note warn small" style={{ marginTop: ".9rem" }}>Only {d2(e.spent)} can be filled from the orders showing now.</p>}{m.minOrderShares !== null && e.shares < m.minOrderShares && <p className="note warn small" style={{ marginTop: ".9rem" }}>The minimum order is {m.minOrderShares} shares.</p>}</> : <p className="muted" style={{ marginTop: "1rem" }}>{amount > 0 ? "No one is selling this side right now." : "Enter an amount above zero."}</p>}
     {status?.trading && jupiter && region?.jupiter && e ? <Sign marketId={jupiter.marketId} side={side} usd={amount} name={name} quote={side === "yes" ? jupiter.buyYes : jupiter.buyNo} /> : <>

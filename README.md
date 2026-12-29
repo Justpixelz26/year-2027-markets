@@ -18,7 +18,7 @@ Live odds on what happens in 2027. Next.js, TypeScript, Tailwind, three.js. No d
 | Caching and combining providers | `lib/snapshot.ts`, `lib/home.ts`, `lib/compare.ts`, `lib/http.ts` |
 | Trading (switched off) | `lib/trading.ts`, `app/api/trade` |
 | Wallet | `components/wallet.tsx` |
-| 3D homepage | `components/journey/` |
+| Homepage and 3D phone | `components/home/` |
 
 To add a provider, write an adapter that implements `ProviderAdapter` in `lib/types.ts` and list it in `lib/providers/index.ts`.
 

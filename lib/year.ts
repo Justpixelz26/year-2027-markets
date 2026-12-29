@@ -20,7 +20,9 @@ export function about2027(c: Candidate): Verdict {
   const season = /\b2026\s*[-–/]\s*(20)?27\b/.test(text);
   if (/\b2026\b/.test(text) && !/\b2027\b/.test(text) && !season) return { keep: false, reason: "Asks about 2026" };
   if (/\bup or down\b/i.test(text)) return { keep: false, reason: "Short-term price round" };
+  // "December 29 - January 5" style rounds come and go weekly and say nothing about the year.
+  if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2} ?[-–] ?((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? )?\d{1,2}\b/i.test(text)) return { keep: false, reason: "Weekly round" };
   if (c.singleGame) return { keep: false, reason: "Single game" };
-  if (c.opensAt && Date.parse(c.deadline) - Date.parse(c.opensAt) < 3 * 864e5) return { keep: false, reason: "Open for under three days" };
+  if (c.opensAt && Date.parse(c.deadline) - Date.parse(c.opensAt) < 10 * 864e5) return { keep: false, reason: "Open for under ten days" };
   return { keep: true };
 }

@@ -24,6 +24,9 @@ test("rejects titles that only mention 2027", () => {
   assert.equal(c("Will Bitcoin replace SHA-256 before 2031?", "2031-01-01T04:59:00Z").keep, false);
   assert.equal(c("ETH Up or Down", "2027-01-03T05:00:00Z").keep, false);
   assert.equal(c("Something", null).keep, false);
+  assert.equal(c("Elon Musk # tweets December 29 - January 5, 2027?", "2027-01-05T17:00:00Z").keep, false, "weekly round");
+  assert.equal(c("What price will Bitcoin hit December 28-January 3?", "2027-01-04T05:00:00Z").keep, false);
+  assert.equal(c("Will the Fed cut on January 27, 2027?", "2027-01-28T04:59:00Z").keep, true);
 });
 test("deadline day", () => { assert.equal(deadlineDay("2028-01-01T04:59:00Z"), "2027-12-31"); assert.equal(deadlineDay("2027-01-01T05:00:00Z"), "2026-12-31"); });
 test("prices normalize across units and sides", () => {

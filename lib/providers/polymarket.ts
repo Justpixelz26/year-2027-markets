@@ -82,10 +82,17 @@ export const polymarket: ProviderAdapter = {
   },
   async detail(id, ttl = 20) {
     if (!/^\d{1,12}$/.test(id)) return null;
-    const m = obj(await getJson(`${GAMMA}/markets/${id}?include_tag=true`, { ttl }));
+    // The list form carries the parent event; the single form leaves it out. Closed markets need their own query.
+    const q = `${GAMMA}/markets?id=${id}&limit=1&include_tag=true`;
+    const m = obj(arr(await getJson(q, { ttl }))[0] ?? arr(await getJson(`${q}&closed=true`, { ttl }))[0]);
     const e = obj(arr(m.events)[0]);
     if (!arr(e.tags).length && arr(m.tags).length) e.tags = m.tags;
     return normalize(m, e);
+  },
+  async event(id) {
+    if (!/^\d{1,12}$/.test(id)) return null;
+    const e = obj(await getJson(`${GAMMA}/events/${id}`, { ttl: 30 }));
+    return arr(e.markets).map(obj).filter((m) => m.active !== false && m.archived !== true).map((m) => ({ m, d: normalize(m, e) })).filter((x): x is { m: J; d: MarketDetail } => !!x.d && (x.d.status === "resolved" || verdict(x.d, x.m).keep)).map((x) => slim(x.d));
   },
   async quotes(ids) {
     const ok = ids.filter((i) => /^\d{1,12}$/.test(i)); if (!ok.length) return [];

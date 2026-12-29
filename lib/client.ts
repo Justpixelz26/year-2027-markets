@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Market, Snapshot } from "./types";
+import type { Index, Lite, Market } from "./types";
 export const pct = (p: number | null) => (p === null ? "No quote" : p > 0 && p < 0.01 ? "<1%" : p < 1 && p > 0.99 ? ">99%" : `${Math.round(p * 100)}%`);
 export const cents = (p: number | null) => (p === null ? "–" : `${(p * 100).toFixed(p * 100 % 1 > 0.04 && p * 100 % 1 < 0.96 ? 1 : 0)}¢`);
 export const usd = (n: number | null, d = 0) => (n === null ? "Not available" : n >= 1e4 ? `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n)}` : `$${n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
@@ -19,13 +19,15 @@ export function usePoll<T>(url: string | null, every: number) {
   useEffect(() => { set(null); fail(null); load(); if (!every) return; const t = setInterval(() => document.visibilityState === "visible" && load(), every); const v = () => document.visibilityState === "visible" && load(); document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load, every]);
   return { data, error, reload: load };
 }
-export const useSnapshot = () => usePoll<Snapshot>("/api/index", 60_000);
+export const useSnapshot = () => usePoll<Index>("/api/index", 60_000);
 export function useQuotes(ids: string[]) {
   const key = [...ids].sort().slice(0, 40).join(","), { data } = usePoll<{ markets: Market[]; at: string }>(key ? `/api/quotes?ids=${encodeURIComponent(key)}` : null, 20_000);
   return { map: new Map((data?.markets ?? []).map((m) => [m.id, m])), at: data?.at ?? null };
 }
-/** The snapshot knows the event and category; the quote knows the newest numbers. */
-export const fresh = (m: Market, q?: Market): Market => (q ? { ...q, category: m.category, eventTitle: m.eventTitle, eventId: m.eventId, label: m.label, sourceUrl: m.sourceUrl, image: q.image ?? m.image } : m);
+/** Newer numbers from a quote, laid over the market we already have. */
+export const fresh = <T extends Lite>(m: T, q?: Market): T => (q ? { ...m, yesBid: q.yesBid, yesAsk: q.yesAsk, probability: q.probability, change24h: q.change24h, volume24h: q.volume24h ?? m.volume24h, status: q.status, result: q.result } : m);
+export const no = (p: number | null) => (p === null ? null : Math.round((1 - p) * 1e4) / 1e4);
+export const embedded = () => typeof window !== "undefined" && window.self !== window.top;
 
 /* Watchlist: saved in this browser only. */
 export interface Saved { id: string; p: number | null; at: string }
