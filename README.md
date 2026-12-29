@@ -1,6 +1,6 @@
 # 2027 markets (working title)
 
-Live odds on what happens in 2027. Next.js, TypeScript, Tailwind, three.js. No database and no paid services.
+Live odds on crypto in 2027, with every other subject second. Next.js, TypeScript, Tailwind, three.js. No database and no paid services.
 
 - **Change the name, ticker, logo, contract address or X handle:** `lib/brand.ts`. Nothing else needs editing. A logo file goes in `public/`.
 - **Run it:** `npm install`, `npm run dev`. **Test it:** `npm test`. **Build it:** `npm run build`.

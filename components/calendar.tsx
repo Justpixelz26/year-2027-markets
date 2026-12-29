@@ -4,10 +4,10 @@ import { useSnapshot } from "@/lib/client";
 import type { EventLite, ResolvedLite } from "@/lib/types";
 import { deadlineDay } from "@/lib/year";
 import { EventCard, Head, Loading, Row, Trouble, Updated } from "./bits";
-const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], CATS = ["All", "Crypto", "AI", "Technology", "Economics", "Finance", "Sports", "Space", "Entertainment", "World", "Politics"];
+const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], CATS = ["Crypto", "All", "AI", "Technology", "Economics", "Finance", "Sports", "Space", "Entertainment", "World", "Politics"];
 const nice = (d: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(d + "T12:00:00Z"));
 export function Calendar() {
-  const { data, error, reload } = useSnapshot(), [cat, setCat] = useState("All"), [mode, setMode] = useState<"close" | "event" | "resolved">("close"), [sel, setSel] = useState<string | null>(null), list = useRef<HTMLElement>(null), moved = useRef(false);
+  const { data, error, reload } = useSnapshot(), [cat, setCat] = useState("Crypto"), [mode, setMode] = useState<"close" | "event" | "resolved">("close"), [sel, setSel] = useState<string | null>(null), list = useRef<HTMLElement>(null), moved = useRef(false);
   const days = useMemo(() => { const o = new Map<string, { n: number; events: EventLite[]; done: ResolvedLite[] }>(), add = (d: string) => o.get(d) ?? (o.set(d, { n: 0, events: [], done: [] }), o.get(d)!);
     if (mode === "resolved") for (const r of data?.resolved ?? []) { if (!r.market.resolvedAt || (cat !== "All" && r.category !== cat)) continue; const x = add(deadlineDay(r.market.resolvedAt)); x.n++; x.done.push(r); }
     else if (mode === "close") for (const e of data?.events ?? []) { if (cat !== "All" && e.category !== cat) continue; for (const [d, n] of Object.entries(e.days)) { const x = add(d); x.n += n; x.events.push(e); } } return o; }, [data, cat, mode]);

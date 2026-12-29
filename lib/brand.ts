@@ -10,6 +10,6 @@ export const brand = {
   contract: null as string | null,
   /** X handle without the @. */
   x: null as string | null,
-  description: "Live odds on what happens in 2027, from real prediction markets.",
+  description: "Live odds on crypto in 2027, from real prediction markets. Sports, AI and everything else are one tap away.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://year-2027-markets.vercel.app",
 };

@@ -3,6 +3,7 @@ import { compareTerms } from "./match.ts";
 import { estimateBuy, depthUsd, type Estimate } from "./orders.ts";
 import { active, adapterFor } from "./providers/index.ts";
 import { jupHeaders, parseRoute, type Route } from "./providers/jupiter.ts";
+import { HOME_SUBJECT, pickCrypto } from "./topic.ts";
 import { buildSnapshot } from "./snapshot.ts";
 import type { Index, Market, MarketDetail } from "./types.ts";
 export interface RouteRow { market: Market; jupiter: Route | null; depth: number | null; estimate: Estimate | null; feeRate: number | null; at: string }
@@ -12,7 +13,7 @@ export const ORDER = 100;
 const BASE = process.env.JUPITER_PREDICTION_URL ?? "https://api.jup.ag/prediction/v1";
 export async function buildCompare(s: Index): Promise<Compare> {
   const out: Compare = { generatedAt: new Date().toISOString(), jupiterOk: false, venues: active().length, routes: [], cross: [] };
-  const poly = adapterFor("polymarket:1")?.adapter, events = s.events.filter((e) => e.provider === "polymarket").slice(0, 9);
+  const poly = adapterFor("polymarket:1")?.adapter, ours = s.events.filter((e) => e.provider === "polymarket"), events = [...pickCrypto(ours, 6), ...ours.filter((e) => e.category !== HOME_SUBJECT).slice(0, 3)];
   for (const e of poly ? events : []) {
     const picks = e.markets.filter((m) => m.yesBid !== null && m.yesAsk !== null && m.status === "open").slice(0, 3); if (!picks.length) continue;
     const t = Date.now();

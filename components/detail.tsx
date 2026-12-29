@@ -21,7 +21,7 @@ function View({ d, error }: { d: D; error: string | null }) {
   const bid = book?.bids[0]?.price ?? null, ask = book?.asks[0]?.price ?? null, p = open && book ? probabilityOf(bid, ask, m.last) : m.probability, [y, n] = outcome(m);
   const group = snap?.events.find((e) => e.id === m.eventId), sib = usePoll<{ markets: Lite[] }>(group && group.count > 1 ? `/api/event?id=${encodeURIComponent(m.eventId)}` : null, 60_000).data, related = useMemo(() => (snap?.events ?? []).filter((e) => e.category === (group?.category ?? m.category) && e.id !== m.eventId).slice(0, 4), [snap, group, m.category, m.eventId]);
   const siblings = group && group.count > 1 ? (sib?.markets ?? group.markets).filter((x) => x.status !== "resolved").sort((a, b) => (b.probability ?? -1) - (a.probability ?? -1)) : null;
-  return <><p className="small"><Link href="/markets">Markets</Link> / {group?.category ?? m.category}</p>
+  return <><p className="small"><Link href="/markets">Markets</Link> / <Link href={`/markets?category=${group?.category ?? m.category}`}>{group?.category ?? m.category}</Link></p>
     <div className="detail" style={{ marginTop: "1.25rem" }}><div className="d1">
       <div className="q" style={{ alignItems: "flex-start" }}><Photo src={m.image} size={64} /><div style={{ flex: 1 }}><h1 style={{ fontSize: "clamp(1.5rem,2.7vw,2.1rem)" }}>{m.question}</h1></div><Star m={m} /></div>
       {error && <p className="note warn" style={{ marginTop: "1rem" }}>This page could not refresh. The numbers below may be out of date.</p>}

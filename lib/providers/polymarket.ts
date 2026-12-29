@@ -42,7 +42,7 @@ export function normalize(m: J, event: J): MarketDetail | null {
   };
 }
 const slim = (d: MarketDetail): Market => { const { description: _a, resolutionSource: _b, tokenYes: _c, tokenNo: _d, feeRate: _e, feeExponent: _f, minOrderShares: _g, ...m } = d; return m; };
-const verdict = (d: Market, m: J) => about2027({ question: d.question, eventTitle: d.eventTitle, deadline: d.tradingDeadline, opensAt: d.opensAt, singleGame: Boolean(m.gameStartTime || m.sportsMarketType) });
+const verdict = (d: Market, m: J, settled = false) => about2027({ crypto: !settled && d.category === "Crypto", question: d.question, eventTitle: d.eventTitle, deadline: d.tradingDeadline, opensAt: d.opensAt, singleGame: Boolean(m.gameStartTime || m.sportsMarketType) });
 
 async function events(params: Record<string, string>, pages: number): Promise<J[]> {
   const out: J[] = [];
@@ -59,14 +59,17 @@ export const polymarket: ProviderAdapter = {
   id: "polymarket", name: "Polymarket", enabled: process.env.POLYMARKET_ENABLED !== "false",
   async discover() {
     const order = { order: "volume24hr", ascending: "false" };
-    const [year, later, done] = await Promise.all([
-      events({ ...order, closed: "false", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z" }, 12),
+    const span = { closed: "false", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z" };
+    const [crypto, year, later, done] = await Promise.all([
+      // Crypto is the main subject, so it is read in full instead of only the busiest events.
+      events({ ...order, ...span, tag_slug: "crypto" }, 10),
+      events({ ...order, ...span }, 12),
       // Events that run past 2027 can still hold contracts that close inside it.
       events({ ...order, closed: "false", end_date_min: "2028-01-02T00:00:00Z", end_date_max: "2032-01-01T00:00:00Z" }, 2),
       Promise.all([0, 100, 200, 300].map((offset) => getJson(`${GAMMA}/markets?${new URLSearchParams({ limit: "100", offset: String(offset), closed: "true", end_date_min: "2027-01-01T06:00:00Z", end_date_max: "2028-01-02T00:00:00Z", order: "closedTime", ascending: "false" })}`, { ttl: 0, timeout: 25000 }).then(arr).catch(() => []))).then((p) => p.flat()),
     ]);
     const markets: Market[] = [], excluded: Record<string, number> = {}, groups = new Map<string, Partial<EventGroup>>(), seen = new Set<string>();
-    for (const e of [...year, ...later]) {
+    for (const e of [...crypto, ...year, ...later]) {
       for (const raw of arr(e.markets).map(obj)) {
         if (raw.closed === true || raw.active === false || raw.archived === true) continue;
         const d = normalize(raw, e); if (!d || seen.has(d.id)) continue; seen.add(d.id);
@@ -77,7 +80,7 @@ export const polymarket: ProviderAdapter = {
       }
     }
     const resolved: Market[] = [];
-    for (const raw of done.map(obj)) { const d = normalize(raw, obj(arr(raw.events)[0])); if (d && !resolved.some((r) => r.id === d.id) && d.result && d.resolvedAt && verdict(d, raw).keep) resolved.push(slim(d)); }
+    for (const raw of done.map(obj)) { const d = normalize(raw, obj(arr(raw.events)[0])); if (d && !resolved.some((r) => r.id === d.id) && d.result && d.resolvedAt && verdict(d, raw, true).keep) resolved.push(slim(d)); }
     return { markets, resolved, excluded, groups };
   },
   async detail(id, ttl = 20) {
