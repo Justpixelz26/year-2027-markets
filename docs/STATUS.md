@@ -2,10 +2,10 @@
 
 | Feature | State |
 | --- | --- |
-| Polymarket markets, prices, history, order books, rules, results | Implemented |
+| Polymarket markets, prices, history, order books, rules, results | Implemented and verified on the live site |
 | 2027 filter, categories, search, filters, featured, trending | Implemented and tested |
-| Live price stream with polling as backup | Implemented |
-| Compare: Polymarket and Jupiter routes | Implemented |
+| Live price stream with polling as backup | Implemented. Polling confirmed on the live site, the stream itself [VERIFY] |
+| Compare: Polymarket and Jupiter routes | Implemented and verified on the live site |
 | Compare: separate exchanges | Implemented, awaiting external access |
 | Limitless connection | Implemented, awaiting external access |
 | Kalshi connection | Blocked by its developer agreement |

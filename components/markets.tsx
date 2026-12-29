@@ -21,7 +21,7 @@ export function Markets() {
   const plain = !words.length && cat === "All" && status === "open" && sort === "trending" && min === "0" && close === "any";
   const top = useMemo(() => data?.events.find((e) => !QUIET.has(e.category) && (e.markets[0].probability ?? 0) > .1 && e.markets[0].probability! < .9), [data]);
   const movers = useMemo(() => (data?.events ?? []).filter((e) => !QUIET.has(e.category)).flatMap((e) => e.markets.map((m) => ({ e, m }))).filter((x) => x.m.change24h && (x.m.volume24h ?? 0) > 1000 && x.m.probability !== null).sort((a, b) => Math.abs(b.m.change24h!) - Math.abs(a.m.change24h!)).filter((x, i, a) => a.findIndex((y) => y.e.id === x.e.id) === i).slice(0, 5), [data]);
-  const shown = rows.slice(0, n), { map, at } = useQuotes(shown.slice(0, 18).flatMap((e) => e.markets.slice(0, 2).map((m) => m.id))), up = (e: EventLite): EventLite => ({ ...e, markets: e.markets.map((m) => fresh(m, map.get(m.id))) });
+  const shown = rows.filter((e) => !(plain && e.id === top?.id)).slice(0, n), { map, at } = useQuotes(shown.slice(0, 18).flatMap((e) => e.markets.slice(0, 2).map((m) => m.id))), up = (e: EventLite): EventLite => ({ ...e, markets: e.markets.map((m) => fresh(m, map.get(m.id))) });
   const down = data?.providers.filter((p) => !p.ok) ?? [], done = (data?.resolved ?? []).filter((r) => (cat === "All" || r.category === cat) && (!words.length || hit(`${r.title} ${r.market.question}`)));
   return <>
     <div className="head" style={{ marginBottom: "1.5rem" }}><div><h1>2027 markets</h1>{!!data?.total && <p className="muted">{data.events.length.toLocaleString("en-US")} events and {data.total.toLocaleString("en-US")} outcomes you can follow right now.</p>}</div><Updated at={at ?? data?.generatedAt} error={error} /></div>
