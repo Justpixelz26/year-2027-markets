@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ago, cents, day, marketHref, no, pct, providerName, usd, useNow, useWatch } from "@/lib/client";
 import type { EventLite, Lite } from "@/lib/types";
-export function Photo({ src, size = 44, wide }: { src: string | null; size?: number; wide?: boolean }) { const [bad, set] = useState(false); return src && !bad ? <Image className="ph" src={src} alt="" width={size} height={wide ? Math.round(size * .75) : size} onError={() => set(true)} /> : <span className="ph" style={{ width: wide ? "100%" : size, height: wide ? undefined : size }} />; }
+export function Photo({ src, size = 44, wide }: { src: string | null; size?: number; wide?: boolean }) { const [bad, set] = useState(false); return src && !bad ? <Image className="ph" src={src} alt="" width={size} height={wide ? Math.round(size * .75) : size} style={wide ? undefined : { width: size, height: size }} onError={() => set(true)} /> : <span className="ph" style={{ width: wide ? "100%" : size, height: wide ? undefined : size }} />; }
 export function Star({ m }: { m: Lite }) { const w = useWatch(), on = w.has(m.id); return <button className="star" aria-pressed={on} aria-label={`${on ? "Remove from" : "Add to"} watchlist: ${m.question}`} onClick={() => w.toggle(m.id, m.probability)}><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z" strokeLinejoin="round" /></svg></button>; }
 export function Updated({ at, error, staleAfter = 12 }: { at: string | null | undefined; error?: string | null; staleAfter?: number }) {
   const now = useNow(15_000); if (!now) return null;
